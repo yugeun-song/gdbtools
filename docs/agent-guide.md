@@ -5,7 +5,7 @@ works against anything gdb can attach to. `gdbtools/linux_kernel/` is a
 Linux early-boot debugger that resolves physical addresses to symbols
 before the MMU is on.
 
-- Read `README.md` first: it lists the commands, the install, every
+- `README.md` lists the commands, the install, every
   `GDBTOOLS_*` setting and the module layout. `docs/early-boot.md` is the
   full manual of the kernel half.
 - The last section of `docs/early-boot.md`, "Design principles", states
