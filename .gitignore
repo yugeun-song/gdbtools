@@ -1,6 +1,8 @@
-# Python bytecode
+# Python caches
 __pycache__/
 *.py[cod]
+.mypy_cache/
+.ruff_cache/
 
 # gdb / debugger scratch
 .gdb_history
@@ -23,7 +25,57 @@ core
 vmlinux
 System.map
 
-# Local editor / agent state
+# Editors
 /.vscode/
-/.claude/
-.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# AI tool artifacts
+.agent/
+.agents/
+.aider*
+.augment/
+.claude/
+.cline/
+.codeium/
+.codex/
+.continue/
+.crush/
+.cursor/
+.devin/
+.factory/
+.gemini/
+.junie/
+.kiro/
+.mcp.json
+.opencode/
+.qwen/
+.roo/
+.roomodes
+.serena/
+.specstory/
+.windsurf/
+_agent/
+_agents/
+opencode.json
+opencode.jsonc
+.clinerules
+.cursorrules
+.github/copilot-instructions.md
+.github/instructions/
+.goosehints
+.hermes.md
+.roorules*
+.rules
+.windsurfrules
+AGENT.md
+AGENTS.local.md
+AGENTS.override.md
+CLAUDE.local.md
+CRUSH.local.md
+CRUSH.md
+HERMES.md
+QWEN.md
+WARP.md
