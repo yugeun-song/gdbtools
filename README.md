@@ -132,8 +132,8 @@ Attach to a frozen kernel and calibrate:
 ```
 
 Or export `GDBTOOLS_AUTO=1` before starting gdb: `kearly on` then arms itself the
-moment a kernel image is loaded. What else the session does -- the shadow symbol
-file, the KASLR slide, the pwndbg panels and guards -- is each its own setting,
+moment a kernel image is loaded. What else the session does — the shadow symbol
+file, the KASLR slide, the pwndbg panels and guards — is each its own setting,
 off unless stated; kbuildlab's `attach` states all of them. Boards that QEMU
 cannot describe take a JSON profile through `$GDBTOOLS_PROFILE` (see `profiles/`)
 or a device tree through `$GDBTOOLS_DTB`. On x86_64 the image base is recovered

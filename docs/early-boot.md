@@ -108,11 +108,6 @@ in-session equivalents:
 | `kw [-r\|-a] SYM \| *ADDR [SIZE]` | regime-aware watchpoint (data twin of `kb`); each consumes 2 HW slots |
 | `kp2v ADDR` / `kv2p ADDR` | physical↔virtual translation |
 | `addr2sym ADDR` | address (physical or virtual) → kernel symbol |
-
-A hand control given no argument reports its state and changes nothing; given
-one, it states the matching `GDBTOOLS_*` key for the session, as `kearly set`
-does. `kearly anchor -` and `kearly break -` state the key unset, so the preset,
-the profile or the arch decides again.
 | `stackscan [N]` | scan N stack words and symbolize code pointers (for head.S where backtrace is dead) |
 | `chain [ADDR] [N]` | N-word telescope, physical/virtual aware and symbolized (default $sp, N=8) |
 | `ksr NAME` / `ksregs` | one sysreg / a batch dump of the core sysregs with decode |
@@ -128,6 +123,11 @@ the profile or the arch decides again.
 | `kfin [ADDR]` | a `finish` replacement for CFI-less head.S (runs to the lr/ra/stack return address) |
 | `cfgdis [ascii\|mono] [WHAT]` | branch-arrow disassembly (radare2 `pdf` style); auto-detects arch, excludes calls |
 | `kdtb [options] [ADDR]` | full live FDT dump (= `dtc -I dtb -O dts`), inside gdb with no external tool |
+
+A hand control given no argument reports its state and changes nothing; given
+one, it states the matching `GDBTOOLS_*` key for the session, as `kearly set`
+does. `kearly anchor -` and `kearly break -` state the key unset, so the preset,
+the profile or the arch decides again.
 
 ---
 
