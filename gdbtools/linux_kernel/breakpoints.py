@@ -410,9 +410,12 @@ class BreakpointMixin:
 
     @safe(default=False)
     def _link_in_image(self, link):
-        """True when `link` is a LINK-time address inside the kernel image, i.e.
-        between _text/_stext and _end.  Slide-independent: both ends go through
-        _link_va, so it reads the same before and after relocation."""
+        """True when `link` is inside an ELF load segment or the linked kernel range."""
+        contains = getattr(self.arch, "elf_image_contains", None)
+        if contains is not None:
+            found = contains(self.vmlinux_path(), link)
+            if found is not None:
+                return found
         lo = next((self._link_va(symval(s)) for s in ("_text", "_stext", "startup_64") if symval(s) is not None), None)
         hi = self._link_va(symval("_end"))
         return lo is not None and hi is not None and lo <= link <= hi

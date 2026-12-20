@@ -66,7 +66,10 @@ def _rv_cause(code, whole):
     return (_RV_IRQ if (whole >> 63) & 1 else _RV_EXC).get(code, "")
 
 
-_ELF64_ENTRY_HEADER = struct.Struct("<16sHHIQ")
+_ELF64_HEADER = struct.Struct("<16sHHIQQQIHHHHHH")
+_ELF64_PROGRAM_HEADER = struct.Struct("<IIQQQQQQ")
+_ELF_LOAD_SEGMENT = 1
+_ELF_EXTENDED_PROGRAM_COUNT = 0xFFFF
 _ELF64_LITTLE_ENDIAN = b"\x7fELF\x02\x01\x01"
 _ELF_TYPE_EXECUTABLE = 2
 _ELF_TYPE_SHARED = 3
@@ -80,18 +83,12 @@ class Riscv64(Riscv64Common, KernelArch):
     dtb_pointer_reg = "a1"  # SBI leaves the DTB PA in a1 at _start
     return_reg = "ra"  # x1; head calls via jal, so ra = ret addr
 
-    def elf_image_base(self, path):
-        """Read the link address of Linux's ENTRY(_start) without a DWARF lookup."""
-        if not path:
+    def _read_elf_header(self, elf):
+        data = elf.read(_ELF64_HEADER.size)
+        if len(data) != _ELF64_HEADER.size:
             return None
-        try:
-            with open(path, "rb") as elf:
-                data = elf.read(_ELF64_ENTRY_HEADER.size)
-        except OSError:
-            return None
-        if len(data) != _ELF64_ENTRY_HEADER.size:
-            return None
-        ident, kind, machine, version, entry = _ELF64_ENTRY_HEADER.unpack(data)
+        header = _ELF64_HEADER.unpack(data)
+        ident, kind, machine, version, entry = header[:5]
         if (
             ident.startswith(_ELF64_LITTLE_ENDIAN)
             and kind in (_ELF_TYPE_EXECUTABLE, _ELF_TYPE_SHARED)
@@ -99,8 +96,52 @@ class Riscv64(Riscv64Common, KernelArch):
             and version == 1
             and self._is_va(entry)
         ):
-            return entry
+            return header
         return None
+
+    def elf_image_base(self, path):
+        """Read the link address of Linux's ENTRY(_start) without a DWARF lookup."""
+        if not path:
+            return None
+        try:
+            with open(path, "rb") as elf:
+                header = self._read_elf_header(elf)
+        except OSError:
+            return None
+        return header[4] if header else None
+
+    def elf_image_contains(self, path, addr):
+        """Check a link address against the loadable RISC-V kernel segments."""
+        if not path:
+            return None
+        try:
+            with open(path, "rb") as elf:
+                header = self._read_elf_header(elf)
+                if header is None:
+                    return None
+                offset, size, count = header[5], header[9], header[10]
+                length = size * count
+                if (
+                    offset < _ELF64_HEADER.size
+                    or size != _ELF64_PROGRAM_HEADER.size
+                    or count in (0, _ELF_EXTENDED_PROGRAM_COUNT)
+                    or offset + length > os.fstat(elf.fileno()).st_size
+                ):
+                    return None
+                elf.seek(offset)
+                table = elf.read(length)
+        except OSError:
+            return None
+        if len(table) != length:
+            return None
+        segments = [
+            (va, va + length)
+            for kind, _, _, va, _, _, length, _ in _ELF64_PROGRAM_HEADER.iter_unpack(table)
+            if kind == _ELF_LOAD_SEGMENT and self._is_va(va) and 0 < length <= MASK + 1 - va
+        ]
+        if not segments:
+            return None
+        return any(lo <= addr < hi for lo, hi in segments)
 
     def _is_va(self, addr):
         # Kernel high half for ANY satp mode (Sv39 >=0xFFFFFFC0.., Sv48 >=0xFFFF8000..,
