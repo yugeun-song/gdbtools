@@ -66,12 +66,41 @@ def _rv_cause(code, whole):
     return (_RV_IRQ if (whole >> 63) & 1 else _RV_EXC).get(code, "")
 
 
+_ELF64_ENTRY_HEADER = struct.Struct("<16sHHIQ")
+_ELF64_LITTLE_ENDIAN = b"\x7fELF\x02\x01\x01"
+_ELF_TYPE_EXECUTABLE = 2
+_ELF_TYPE_SHARED = 3
+_ELF_MACHINE_RISCV = 243
+
+
 class Riscv64(Riscv64Common, KernelArch):
     entry_symbol = "_start"
     entry_break_kind = "sw"  # entry executes in place; sw bp is reliable
     entry_magic = (0x05435352, 0x38)  # RISCV_IMAGE_MAGIC2 "RSC\x05" at _start+0x38
     dtb_pointer_reg = "a1"  # SBI leaves the DTB PA in a1 at _start
     return_reg = "ra"  # x1; head calls via jal, so ra = ret addr
+
+    def elf_image_base(self, path):
+        """Read the link address of Linux's ENTRY(_start) without a DWARF lookup."""
+        if not path:
+            return None
+        try:
+            with open(path, "rb") as elf:
+                data = elf.read(_ELF64_ENTRY_HEADER.size)
+        except OSError:
+            return None
+        if len(data) != _ELF64_ENTRY_HEADER.size:
+            return None
+        ident, kind, machine, version, entry = _ELF64_ENTRY_HEADER.unpack(data)
+        if (
+            ident.startswith(_ELF64_LITTLE_ENDIAN)
+            and kind in (_ELF_TYPE_EXECUTABLE, _ELF_TYPE_SHARED)
+            and machine == _ELF_MACHINE_RISCV
+            and version == 1
+            and self._is_va(entry)
+        ):
+            return entry
+        return None
 
     def _is_va(self, addr):
         # Kernel high half for ANY satp mode (Sv39 >=0xFFFFFFC0.., Sv48 >=0xFFFF8000..,

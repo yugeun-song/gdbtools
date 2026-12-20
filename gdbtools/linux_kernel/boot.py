@@ -177,6 +177,11 @@ class BootMixin:
         if a is None:
             return None
         sym = self._base_symbol(a)
+        elf_image_base = getattr(a, "elf_image_base", None)
+        if sym == a.entry_symbol and elf_image_base is not None:
+            entry = elf_image_base(self.vmlinux_path())
+            if entry is not None:
+                return entry
         v = symval(sym) if sym else None
         if v is not None and a._is_va(v):
             return (v - self.kaslr_slide) & MASK
@@ -470,9 +475,11 @@ class BootMixin:
         # name in the shadow (the objfile covering the PC) and returns its PA, which
         # then misplaced the shadow and made its removal miss, so copies piled up.
         if self._shadow_link is None and self.shadow_addr is None:
-            v = symval(a.entry_symbol) or symval("_text")
-            if v is not None and a._is_va(v):
-                self._shadow_link = (v - self.kaslr_slide) & MASK
+            self._shadow_link = self.link_entry_va()
+            if self._shadow_link is None:
+                v = symval("_text")
+                if v is not None and a._is_va(v):
+                    self._shadow_link = (v - self.kaslr_slide) & MASK
         if self._shadow_link is None:
             LOG.add("shadow: no link address for %s; shadow left as it is" % a.entry_symbol)
             return
